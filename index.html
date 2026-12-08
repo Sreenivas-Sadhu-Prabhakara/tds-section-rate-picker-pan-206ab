@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+  <title>TDS section &amp; rate picker (PAN / §206AA / §206AB) · Open MSME</title>
+  <meta name="description" content="Pick the payment type — contractor, professional, rent, commission — and get the TDS section, threshold, rate and the higher no-PAN (§206AA) or non-filer (§206AB) rate. Free, runs in your browser.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="TDS section &amp; rate picker (PAN / §206AA / §206AB) · Open MSME">
+  <meta property="og:description" content="Correct TDS section, threshold and rate for §194C, §194J, §194I and §194H payments, with the no-PAN and non-filer higher rates.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/accent.css">
+  <script src="assets/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">
+        <span class="dot"></span><b>Open MSME</b><span class="tag">tds picker</span>
+      </a>
+      <span class="sp"></span>
+      <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      <button class="themer" data-themer type="button">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">Tax · India</div>
+        <h1>TDS section &amp; rate picker</h1>
+        <p class="lede">Pick the payment type to get the right section, threshold and rate — including the higher rate when the payee has no valid PAN (§206AA) or was a specified non-filer (§206AB, up to 31 March 2025).</p>
+        <div class="who">
+          <span class="pill">Accounts staff</span>
+          <span class="pill">SMEs hiring freelancers</span>
+          <span class="pill reg">§194C · §194J · §194I · §194H</span>
+          <span class="pill reg">§206AA · §206AB</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="cols calc">
+        <section class="card">
+          <h2>Payment</h2>
+
+          <div class="field">
+            <label for="cat">Payment type</label>
+            <select id="cat"></select>
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label for="date">Date of payment or credit <span class="hint">whichever is earlier</span></label>
+              <input type="date" id="date" min="2023-04-01">
+            </div>
+            <div class="field" id="f-payee">
+              <label>Payee is</label>
+              <div class="seg" role="group" aria-label="Payee type">
+                <button type="button" data-payee="individual" aria-pressed="false">Individual / HUF</button>
+                <button type="button" data-payee="other" aria-pressed="true">Firm / company / other</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label for="amount">Invoice amount</label>
+              <div class="inp has-pre"><span class="pre">₹</span>
+                <input type="text" id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+            </div>
+            <div class="field">
+              <label for="gst">of which GST <span class="hint">shown separately</span></label>
+              <div class="inp has-pre"><span class="pre">₹</span>
+                <input type="text" id="gst" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+            </div>
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label for="prior">Earlier credits to this payee <span class="hint">this FY, same type</span></label>
+              <div class="inp has-pre"><span class="pre">₹</span>
+                <input type="text" id="prior" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+            </div>
+            <div class="field">
+              <label for="priorUntaxed">of which no TDS was deducted</label>
+              <div class="inp has-pre"><span class="pre">₹</span>
+                <input type="text" id="priorUntaxed" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+            </div>
+          </div>
+
+          <div class="field" id="f-months" hidden>
+            <label for="months">Months this rent covers</label>
+            <div class="inp has-suf"><input type="number" id="months" min="1" max="120" step="1" value="1" inputmode="numeric"><span class="suf">mo</span></div>
+          </div>
+
+          <h2>Payee &amp; payer</h2>
+          <div class="row2">
+            <div class="field">
+              <label for="pan">Payee's PAN</label>
+              <select id="pan">
+                <option value="valid">Valid PAN furnished</option>
+                <option value="none">No PAN furnished</option>
+                <option value="inoperative">PAN inoperative</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="spec">Specified person under §206AB? <span class="hint">to 31 Mar 2025</span></label>
+              <select id="spec">
+                <option value="no">No / not checked</option>
+                <option value="yes">Yes — non-filer</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" id="f-transporter">
+            <label for="transporter">§194C(6) transporter declaration <span class="hint">owns ≤ 10 goods carriages, declaration with PAN</span></label>
+            <select id="transporter">
+              <option value="no">No</option>
+              <option value="yes">Yes — declaration received</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="small">Payer is an individual / HUF below the §44AB audit limits last FY?</label>
+            <select id="small">
+              <option value="no">No — company, firm, or audited individual / HUF</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+
+          <details class="assumptions" id="rates">
+            <summary>Rates in use (<span id="ov-section">—</span>) — edit if the rules have changed</summary>
+            <p>Pre-filled for the payment type, date and payee above. Check current rules; changing the type, date or payee reloads the defaults.</p>
+            <div class="row2">
+              <div class="field">
+                <label for="ovRate">Section rate</label>
+                <div class="inp has-suf"><input type="text" id="ovRate" inputmode="decimal" autocomplete="off"><span class="suf">%</span></div>
+              </div>
+              <div class="field" id="f-ovSingle">
+                <label for="ovSingle">Single-payment threshold</label>
+                <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="ovSingle" inputmode="decimal" autocomplete="off"></div>
+              </div>
+              <div class="field" id="f-ovAggregate">
+                <label for="ovAggregate">FY aggregate threshold</label>
+                <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="ovAggregate" inputmode="decimal" autocomplete="off"></div>
+              </div>
+              <div class="field" id="f-ovMonthly">
+                <label for="ovMonthly">Threshold per month</label>
+                <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="ovMonthly" inputmode="decimal" autocomplete="off"></div>
+              </div>
+            </div>
+            <p id="ov-none" hidden>No threshold applies to this payment type.</p>
+            <button class="btn ghost" id="ov-reset" type="button">Restore defaults</button>
+          </details>
+        </section>
+
+        <section class="card sticky" aria-live="polite">
+          <h2>TDS to deduct</h2>
+          <div class="result-primary">
+            <div class="k">Tax to deduct at source</div>
+            <div class="v" id="tds-main">—</div>
+            <div class="sub" id="tds-sub">—</div>
+          </div>
+          <ul class="note bad" id="errors" hidden></ul>
+
+          <div id="result-body">
+            <table class="breakdown">
+              <tbody>
+                <tr><td>Section · financial year</td><td class="num" id="r-section">—</td></tr>
+                <tr><td>Threshold</td><td class="num" id="r-threshold">—</td></tr>
+                <tr><td>TDS base (excl. GST)</td><td class="num" id="r-base">—</td></tr>
+                <tr><td>Section rate</td><td class="num" id="r-normal">—</td></tr>
+                <tr><td>Rate applied</td><td class="num" id="r-applied">—</td></tr>
+                <tr class="total"><td>TDS</td><td class="num" id="r-tds">—</td></tr>
+                <tr><td>Net payable to payee</td><td class="num" id="r-net">—</td></tr>
+                <tr><td>Deposit by <span class="hint">non-government deductor</span></td><td class="num" id="r-due">—</td></tr>
+              </tbody>
+            </table>
+            <ul class="note" id="warnings" hidden></ul>
+            <ul class="note" id="notes" hidden></ul>
+          </div>
+
+          <div class="btnrow">
+            <button class="btn ghost" id="print" type="button">Print / Save PDF</button>
+            <button class="btn ghost" id="reset" type="button">Reset</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="prose">
+        <h2>How it works</h2>
+        <p>Short deductions usually come from three mistakes: the wrong section (so the wrong rate), a missed threshold crossing, and forgetting the higher rate for a payee without a valid PAN. The tool walks the same steps an assessing officer would.</p>
+        <ol>
+          <li><strong>Payer.</strong> An individual or HUF whose business turnover or professional receipts stayed within the <code>§44AB</code> audit limits in the preceding year is not required to deduct under §194C, §194H, §194I or §194J.</li>
+          <li><strong>Base.</strong> GST shown separately on the invoice is left out of the base (CBDT Circular No. 23/2017).</li>
+          <li><strong>Threshold.</strong> §194C: a single payment above ₹30,000 or an FY aggregate above ₹1,00,000. §194J: ₹30,000 per category per FY, ₹50,000 from FY 2025-26 (no threshold for director's fees). §194H: ₹15,000 per FY, ₹20,000 from FY 2025-26. §194I: ₹2,40,000 per FY, and from FY 2025-26 ₹50,000 for a month or part of a month. When an FY aggregate is crossed, earlier credits on which nothing was deducted are added to the base.</li>
+          <li><strong>Section rate.</strong> §194C 1% (individual/HUF payee) or 2%; §194J 10%, or 2% for technical services, call centres and film royalty; §194I 2% for plant and machinery, 10% for land, building and furniture; §194H 5%, reduced to 2% from 1 October 2024.</li>
+          <li><strong>§206AA.</strong> If the payee has not furnished a PAN (an inoperative PAN counts the same), deduct at the higher of the section rate and 20%.</li>
+          <li><strong>§206AB.</strong> For payments up to 31 March 2025, if the payee is a specified person (a non-filer, as shown by the Income Tax Department's compliance check facility), deduct at the higher of twice the section rate and 5%. If both §206AA and §206AB apply, the higher of the two. The Finance Act, 2025 omitted §206AB from 1 April 2025.</li>
+        </ol>
+
+        <details class="assumptions">
+          <summary>Assumptions &amp; limits</summary>
+          <p>Amounts are kept as whole paise and rates as basis points, so there is no floating-point drift; tax is rounded half-up to the paisa. Many deductors round TDS to the nearest rupee — check your own practice.</p>
+          <p>Dates from 1 April 2023 are covered. For dates from 1 April 2026 the Income-tax Act, 2025 is in force and renumbers these provisions; the tool shows 1961-Act section numbers and FY 2025-26 values as a starting point. Every rate and threshold can be edited under “Rates in use”.</p>
+          <p>Not covered: lower or nil deduction certificates (§197), Form 15G/15H, non-resident payees (§195), §194-IB and §194M for small individual payers, surcharge and cess, interest and fees for late deduction or filing, and the TDS return itself.</p>
+        </details>
+
+        <div class="note">A decision aid, not tax advice. Confirm the section and rate against the current Act and CBDT notifications before you deduct.</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+      <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+    </div>
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script src="assets/tds.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

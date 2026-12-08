@@ -1,0 +1,6 @@
+:root{--tool:#0f766e}
+/* date input is not covered by the shared kit; match the other fields */
+input[type=date]{width:100%;font:inherit;font-size:.95rem;padding:10px 13px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink)}
+input[type=date]:focus{outline:2px solid var(--tool);outline-offset:1px;border-color:var(--tool)}
+ul.note{padding-left:30px}
+ul.note.bad{border-left-color:var(--bad);color:var(--ink)}
