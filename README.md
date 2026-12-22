@@ -48,9 +48,10 @@ The earlier of credit or payment decides the Act. Sources were checked on 22 Dec
 | §194H — commission or brokerage | §393(1) Table Sl. 1(ii); code 1006 | 5% to 30 Sep 2024, 2% from 1 Oct 2024; > ₹15,000 a year, ₹20,000 from 1 April 2025 | [codes](https://help.tallysolutions.com/tds-nature-of-payment-income-tax-act/) |
 | §206AA — PAN not furnished | §397(2) | higher of the section rate and 20%; an inoperative PAN is treated as not furnished | [no PAN](https://www.aubsp.com/income-tax-act-2025-section-397) |
 | §206AB — specified non-filers | — | higher of twice the section rate and 5%, for payments up to 31 Mar 2025 (omitted by the Finance Act, 2025 from 1 Apr 2025) | not re-checked in this update |
-| Payer turnover test in §194C/§194H/§194I/§194J | §402(11) and §402(37) | an individual or HUF deducts only if turnover last year was above ₹1 crore (business) or ₹50 lakh (profession); the tax-audit limit does not matter | [§402](https://www.taxsutra.com/lsi/act/section/print/147088) |
+| Payer turnover test in §194C/§194H/§194I/§194J | §402(11) and §402(37) | an individual or HUF (for contractor payments also an association of persons or body of individuals) deducts only if turnover last year was above ₹1 crore (business) or ₹50 lakh (profession); the tax-audit limit does not matter | [§402](https://www.taxsutra.com/lsi/act/section/print/147088) |
+| §194-IB, §194M — small individual/HUF payers | §393(1) Table Sl. 2(i), 6(ii) | warned about, not worked out: land or building rent > ₹50,000 a month; contract, professional and commission payments > ₹50 lakh a year to one payee | [Act text](https://www.aubsp.com/income-tax-act-2025-section-393) |
 | CBDT Circular No. 23/2017 | same | GST shown separately is excluded from the TDS base | not re-checked in this update |
-| Form 15G / 15H | Form 121 | named only; the tool does not process declarations | [forms](https://taxgst.in/new-tds-return-forms-138-140/) |
+| Form 15G / 15H | Form 121 | named only; the tool does not process declarations | [tax department FAQ, copied by TaxGuru, 26 March 2026](https://taxguru.in/income-tax/income-tax-form-121-replaces-15g-15h-faqs-guidance-note.html) |
 | Form 26Q | Form 140 | named only: the payment code goes on the challan and in this return | [forms](https://taxgst.in/new-tds-return-forms-138-140/) |
 
 The switch date itself: [Income Tax Department, TDS compliance](https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/tds-compliance).

@@ -146,7 +146,7 @@ test("194C(6) transporter exemption needs PAN", () => {
 test("small individual/HUF payer is excluded", () => {
   const r = T.compute(base({ category: "prof", amount: R(500000), smallPayer: true }));
   assert.equal(r.deduct, false);
-  assert.match(r.reason, /₹1,00,00,000 from business or ₹50,00,000 from profession/);
+  assert.match(r.reason, /₹1,00,00,000 from business and not above ₹50,00,000 from profession/);
   assert.doesNotMatch(r.reason, /44AB|audit/);
 });
 
@@ -155,7 +155,7 @@ test("the payer question on the page states the turnover test, not the audit lim
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
   assert.equal(T.PAYER_TURNOVER.business, R(10000000));
   assert.equal(T.PAYER_TURNOVER.profession, R(5000000));
-  assert.match(html, /<label for="small">[^<]*₹1 crore or less \(business\) or ₹50 lakh or less \(profession\)/);
+  assert.match(html, /<label for="small">[^<]*not above ₹1 crore from business, and not above ₹50 lakh from profession/);
   assert.doesNotMatch(html, /44AB|audited individual/);
 });
 
@@ -199,6 +199,28 @@ test("no PAN and transporter: old names to 31 March 2026, new names from 1 April
   assert.match(at("2026-04-01", { transporter: true }).reason, /§393\(4\)/);
   assert.match(at("2026-03-31", { smallPayer: true }).notes.join(" "), /§194-IB.*§194M/);
   assert.match(at("2026-04-01", { smallPayer: true }).notes.join(" "), /Sl\. 2\(i\).*Sl\. 6\(ii\)/);
+});
+
+test("small payer above its own limits is told TDS is still due; no code is given for a section that does not apply", () => {
+  const at = (category, amount, o) => T.compute(base(Object.assign({ category, amount: R(amount), date: "2026-04-01", smallPayer: true }, o)));
+  const due = /not the full answer/;
+  assert.doesNotMatch(at("rentland", 50000).reason, due, "exactly 50,000 a month is not above the limit");
+  assert.match(at("rentland", 50001).reason, due);
+  assert.doesNotMatch(at("rentland", 100000, { months: 2 }).reason, due);
+  assert.doesNotMatch(at("rentplant", 90000).reason, due, "Sl. 2(i) covers land and building only");
+  assert.doesNotMatch(at("prof", 5000000).reason, due);
+  assert.match(at("prof", 1, { priorTotal: R(5000000) }).reason, /not the full answer.*Sl\. 6\(ii\)/);
+  assert.match(at("contract", 5000001, { date: "2026-03-31" }).reason, /not the full answer.*§194M/);
+  assert.doesNotMatch(at("fts", 9000000).reason, due, "Sl. 6(ii) does not name technical fees");
+  const r = at("rentland", 60000);
+  assert.equal(r.code, null);
+  assert.doesNotMatch(r.notes.join(" "), /payment code/);
+  assert.match(at("contract", 60000).reason, /association of persons/);
+  assert.doesNotMatch(at("prof", 60000).reason, /association of persons/);
+});
+
+test("exactly at a limit reads as not above it, never as below it", () => {
+  assert.match(T.compute(base({ category: "prof", amount: R(50000) })).reason, /not above the ₹50,000\.00/);
 });
 
 test("validation errors", () => {

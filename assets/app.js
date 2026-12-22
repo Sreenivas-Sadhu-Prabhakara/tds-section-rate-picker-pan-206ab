@@ -93,7 +93,7 @@
     set("tds-main", T.formatINR(res.tds));
     set("tds-sub", res.reason);
     set("r-section", res.cite + " · " + res.yearWord + " " + res.fy);
-    set("r-code", res.code || "— (codes start on 1 April 2026)");
+    set("r-code", res.code || (res.yearWord === "FY" ? "— (codes start on 1 April 2026)" : "—"));
     set("r-threshold", T.describeThreshold(res.threshold));
     set("r-base", res.deduct ? T.formatINR(res.base) : "—");
     set("r-normal", T.formatRate(res.normalBp));

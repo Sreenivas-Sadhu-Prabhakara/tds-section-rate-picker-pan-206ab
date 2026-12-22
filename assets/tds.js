@@ -31,8 +31,12 @@
     new: { noPan: "397(2)", transporter: "§393(4) Table Sl. 8", smallRent: "§393(1) Table Sl. 2(i)", smallOther: "§393(1) Table Sl. 6(ii)" }
   };
   // An individual or HUF payer deducts only if last year's turnover was ABOVE these. Not the tax-audit limit, which can be
-  // Rs 10 crore. Same test under both Acts: s.194C/H/I/J, and s.402(11) and (37) of the 2025 Act.
+  // Rs 10 crore. Same test under both Acts: s.194C/H/I/J, and s.402(11) and (37) of the 2025 Act. For contract payments
+  // (s.402(11)(l)) an association of persons or body of individuals has the same test.
   var PAYER_TURNOVER = { business: rupees(10000000), profession: rupees(5000000) };
+  // Above these a small individual/HUF payer owes TDS under NAMES.smallRent / smallOther: land or building rent per month,
+  // and contract + professional + commission payments to one payee in the year. s.393(1) Table Sl. 2(i), 6(ii).
+  var SMALL_PAYER = { rentMonthly: rupees(50000), otherYearly: rupees(5000000) };
 
   function rupees(n) { return BigInt(n) * 100n; }
 
@@ -184,19 +188,24 @@
 
     var taxable = amount - gst;
     if (gst > 0n) notes.push("GST shown separately (" + formatINR(gst) + ") is excluded from the TDS base (CBDT Circular No. 23/2017).");
+    // 1. Payer exclusion: individuals/HUFs whose turnover last year was not above PAYER_TURNOVER need not deduct.
+    if (input.smallPayer) {
+      res.code = null; // the code belongs to the section that does not apply to this payer
+      res.reason = "No deduction under " + r.cite + ": an individual or HUF payer" + (c.id === "contract" ? " (here also an association of persons or body of individuals)" : "") + " whose turnover last year was not above " + wholeINR(PAYER_TURNOVER.business) + " from business and not above " + wholeINR(PAYER_TURNOVER.profession) + " from profession is not covered by it.";
+      notes.push("The test is last year's turnover, not whether the accounts are audited. A payer above either figure must deduct even without a tax audit.");
+      var rentRule = "land or building rent above " + wholeINR(SMALL_PAYER.rentMonthly) + " a month (" + names.smallRent + ")";
+      var otherRule = "contract, professional and commission payments above " + wholeINR(SMALL_PAYER.otherYearly) + " in total to one payee in the year (" + names.smallOther + ")";
+      var due = c.id === "rentland" ? taxable > SMALL_PAYER.rentMonthly * BigInt(months) && rentRule
+        : /^(contract|prof|commission)$/.test(c.id) && priorTotal + taxable > SMALL_PAYER.otherYearly && otherRule;
+      if (due) res.reason = "₹0 is not the full answer: an individual or HUF must still deduct TDS on " + due + ". This tool does not work out that amount. " + res.reason;
+      else notes.push("An individual or HUF still has to deduct on " + rentRule + ", and on " + otherRule + ". This tool does not work those out.");
+      res.net = amount;
+      return res;
+    }
     if (p === "D") notes.push("From 1 April 2026 the Income-tax Act, 2025 applies: quote " + r.cite + " and payment code " + r.code + ", not the old §" + c.section + ". Rates and thresholds were carried over unchanged. If the amount was credited or paid earlier, on or before 31 March 2026, enter that date and the old section is shown.");
     if (r.codeUnsure) warnings.push("The code lists we could open do not name royalty other than film royalty. Commentary uses " + r.code + " — check the notes to Form 140 before you file.");
     if (r.unsure) warnings.push("Threshold for this payment type from FY 2025-26 is shown as ₹50,000 — check current rules.");
     if (ov.rateBp !== undefined && ov.rateBp !== null && ov.rateBp !== r.rateBp) warnings.push("Rate overridden by you: " + formatRate(ov.rateBp) + " instead of " + formatRate(r.rateBp) + ".");
-
-    // 1. Payer exclusion: individuals/HUFs whose turnover last year was not above PAYER_TURNOVER need not deduct.
-    if (input.smallPayer) {
-      res.reason = "No deduction: an individual or HUF payer whose turnover last year was not above " + wholeINR(PAYER_TURNOVER.business) + " from business or " + wholeINR(PAYER_TURNOVER.profession) + " from profession is not required to deduct under " + r.cite + ".";
-      notes.push("The test is last year's turnover, not whether the accounts are audited. A payer above either figure must deduct even without a tax audit.");
-      notes.push("Such payers may instead fall under " + names.smallRent + " (rent) or " + names.smallOther + " (contract/professional/commission) — check current rules.");
-      res.net = amount;
-      return res;
-    }
 
     // 2. Threshold test and the base it produces.
     var base = taxable, crossed = false;
@@ -214,7 +223,7 @@
       if (byAgg && priorUntaxed > 0n) notes.push("Limit for the year crossed: earlier credits of " + formatINR(priorUntaxed) + " on which no TDS was deducted are added to this deduction.");
     }
     if (!crossed) {
-      res.reason = "No deduction: below the " + describeThreshold(thr) + " threshold under " + r.cite + ".";
+      res.reason = "No deduction: not above the " + describeThreshold(thr) + " threshold under " + r.cite + ".";
       if (input.pan !== "valid" && input.pan !== undefined) notes.push("§" + names.noPan + " only applies where tax is deductible, so a missing PAN does not create a deduction below the threshold.");
       res.net = amount;
       return res;

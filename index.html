@@ -123,12 +123,12 @@
             </select>
           </div>
           <div class="field">
-            <label for="small">Is the payer an individual or HUF with turnover last year of ₹1 crore or less (business) or ₹50 lakh or less (profession)?</label>
+            <label for="small">Is the payer an individual or HUF whose turnover last year was not above ₹1 crore from business, and not above ₹50 lakh from profession?</label>
             <select id="small">
               <option value="no">No — company, firm or larger payer</option>
               <option value="yes">Yes — small individual / HUF</option>
             </select>
-            <p class="hint">Turnover decides this, not whether the accounts are audited.</p>
+            <p class="hint">Turnover decides this, not whether the accounts are audited. For contractor payments, an association of persons or body of individuals can also answer yes.</p>
           </div>
 
           <details class="assumptions" id="rates">
@@ -195,7 +195,7 @@
         <h2>How it works</h2>
         <p>Short deductions usually come from three mistakes: the wrong section (so the wrong rate), a missed threshold crossing, and forgetting the higher rate for a payee without a valid PAN. The tool walks the same steps an assessing officer would.</p>
         <ol>
-          <li><strong>Payer.</strong> An individual or HUF deducts only if last year's turnover was above ₹1 crore from business or ₹50 lakh from profession. This is not the tax-audit limit, which can be as high as ₹10 crore for a mostly digital business. Companies, firms and other payers always deduct. The test is the same before and after 1 April 2026.</li>
+          <li><strong>Payer.</strong> An individual or HUF deducts only if last year's turnover was above ₹1 crore from business or ₹50 lakh from profession. This is not the tax-audit limit, which can be as high as ₹10 crore for a mostly digital business. For contractor payments, an association of persons or body of individuals has the same test. Companies, firms and other payers always deduct. A smaller individual or HUF still has to deduct on land or building rent above ₹50,000 a month, and on contract, professional and commission payments above ₹50 lakh in a year to one payee; the tool says so but does not work out that amount. The test is the same before and after 1 April 2026.</li>
           <li><strong>Which Act.</strong> If the earlier of credit or payment is on or after 1 April 2026, the Income-tax Act, 2025 applies. The tool then gives the <code>§393(1)</code> table entry and the payment code: contractor Sl. 6(i), 1023 (individual / HUF payee) or 1024; technical services, call centre and film royalty Sl. 6(iii), 1026; professional and non-compete fees Sl. 6(iii), 1027; director Sl. 6(iii), 1028; commission Sl. 1(ii), 1006; rent Sl. 2(ii), 1008 (machinery) or 1009 (other). For earlier dates it gives the 1961-Act section, also for later corrections. Rates and thresholds did not change on that date, so the old section names below are used for both.</li>
           <li><strong>Base.</strong> GST shown separately on the invoice is left out of the base (CBDT Circular No. 23/2017).</li>
           <li><strong>Threshold.</strong> §194C: a single payment above ₹30,000 or a total for the year above ₹1,00,000. §194J: ₹30,000 per category per FY, ₹50,000 from FY 2025-26 (no threshold for director's fees). §194H: ₹15,000 per FY, ₹20,000 from FY 2025-26. §194I: ₹2,40,000 per FY, and from FY 2025-26 ₹50,000 for a month or part of a month. When a yearly limit is crossed, earlier credits on which nothing was deducted are added to the base.</li>
