@@ -203,17 +203,19 @@ test("no PAN and transporter: old names to 31 March 2026, new names from 1 April
 
 test("small payer above its own limits is told TDS is still due; no code is given for a section that does not apply", () => {
   const at = (category, amount, o) => T.compute(base(Object.assign({ category, amount: R(amount), date: "2026-04-01", smallPayer: true }, o)));
-  const due = /not the full answer/;
+  const due = /TDS is still due/;
   assert.doesNotMatch(at("rentland", 50000).reason, due, "exactly 50,000 a month is not above the limit");
   assert.match(at("rentland", 50001).reason, due);
   assert.doesNotMatch(at("rentland", 100000, { months: 2 }).reason, due);
   assert.doesNotMatch(at("rentplant", 90000).reason, due, "Sl. 2(i) covers land and building only");
   assert.doesNotMatch(at("prof", 5000000).reason, due);
-  assert.match(at("prof", 1, { priorTotal: R(5000000) }).reason, /not the full answer.*Sl\. 6\(ii\)/);
-  assert.match(at("contract", 5000001, { date: "2026-03-31" }).reason, /not the full answer.*§194M/);
+  assert.match(at("prof", 1, { priorTotal: R(5000000) }).reason, /TDS is still due.*Sl\. 6\(ii\)/);
+  assert.match(at("contract", 5000001, { date: "2026-03-31" }).reason, /TDS is still due.*§194M/);
   assert.doesNotMatch(at("fts", 9000000).reason, due, "Sl. 6(ii) does not name technical fees");
   const r = at("rentland", 60000);
   assert.equal(r.code, null);
+  assert.equal(r.unworked, true, "the page must not show a zero as the tax to deduct");
+  assert.equal(at("rentland", 50000).unworked, undefined);
   assert.doesNotMatch(r.notes.join(" "), /payment code/);
   assert.match(at("contract", 60000).reason, /association of persons/);
   assert.doesNotMatch(at("prof", 60000).reason, /association of persons/);

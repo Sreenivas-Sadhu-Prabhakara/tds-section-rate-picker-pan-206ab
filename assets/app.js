@@ -90,7 +90,7 @@
     list($("errors"), res.ok ? [] : res.errors);
     $("result-body").hidden = !res.ok;
     if (!res.ok) { set("tds-main", "—"); set("tds-sub", "Fix the inputs to see the deduction."); return; }
-    set("tds-main", T.formatINR(res.tds));
+    set("tds-main", res.unworked ? "Not worked out" : T.formatINR(res.tds));
     set("tds-sub", res.reason);
     set("r-section", res.cite + " · " + res.yearWord + " " + res.fy);
     set("r-code", res.code || (res.yearWord === "FY" ? "— (codes start on 1 April 2026)" : "—"));
@@ -100,8 +100,8 @@
     var basis = { section: "section rate", "206AA": "§206AA — no / inoperative PAN", "397(2)": "§397(2) — no / inoperative PAN", "206AB": "§206AB — specified non-filer",
       "206AA+206AB": "higher of §206AA and §206AB", none: "not deductible" }[res.basis];
     set("r-applied", res.deduct ? T.formatRate(res.appliedBp) + " (" + basis + ")" : "—");
-    set("r-tds", T.formatINR(res.tds));
-    set("r-net", T.formatINR(res.net));
+    set("r-tds", res.unworked ? "not worked out" : T.formatINR(res.tds));
+    set("r-net", res.unworked ? "—" : T.formatINR(res.net));
     set("r-due", res.depositDue ? res.depositDue : "—");
     list($("warnings"), res.warnings);
     list($("notes"), res.notes);

@@ -158,7 +158,7 @@
               amount, gst, priorTotal, priorUntaxed: BigInt paise, months: integer >= 1 (rent),
               override: { rateBp?, single?, aggregate?, monthly? } }
      result: { ok, errors[], section (1961 Act), cite (section to quote on this date), code (from 1 Apr 2026), deduct, reason, base, normalBp, appliedBp, basis, tds, net,
-               notes[], warnings[], depositDue, fy, threshold } */
+               notes[], warnings[], depositDue, fy, threshold, unworked (true: TDS is due under a rule this tool does not compute, so tds and net are not an answer) } */
   function compute(input) {
     var errors = [];
     var c = category(input.category);
@@ -197,7 +197,7 @@
       var otherRule = "contract, professional and commission payments above " + wholeINR(SMALL_PAYER.otherYearly) + " in total to one payee in the year (" + names.smallOther + ")";
       var due = c.id === "rentland" ? taxable > SMALL_PAYER.rentMonthly * BigInt(months) && rentRule
         : /^(contract|prof|commission)$/.test(c.id) && priorTotal + taxable > SMALL_PAYER.otherYearly && otherRule;
-      if (due) res.reason = "₹0 is not the full answer: an individual or HUF must still deduct TDS on " + due + ". This tool does not work out that amount. " + res.reason;
+      if (due) { res.unworked = true; res.reason = "TDS is still due: an individual or HUF must deduct on " + due + ". This tool does not work out that amount. " + res.reason; }
       else notes.push("An individual or HUF still has to deduct on " + rentRule + ", and on " + otherRule + ". This tool does not work those out.");
       res.net = amount;
       return res;
