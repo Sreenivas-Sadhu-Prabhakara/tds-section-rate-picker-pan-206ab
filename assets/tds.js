@@ -11,14 +11,34 @@
     if (date < "2024-10-01") return "A"; // FY 2023-24 and FY 2024-25 up to 30 Sep 2024
     if (date < "2025-04-01") return "B"; // 1 Oct 2024 - 31 Mar 2025: §194H cut to 2%
     if (date < "2026-04-01") return "C"; // FY 2025-26: Finance Act 2025 thresholds, §206AB omitted
-    return "D"; // from 1 Apr 2026: Income-tax Act, 2025 in force; C values as a starting point
+    return "D"; // from 1 Apr 2026: Income-tax Act, 2025; new sections and codes, same rates and thresholds as C
   }
+
+  // Income-tax Act, 2025 names for each payment type, where the earlier of credit or payment is on or after 1 Apr 2026.
+  // Table serials and payment codes: help.tallysolutions.com/tds-nature-of-payment-income-tax-act/ (read 22 Dec 2026);
+  // non-compete under 1027: razorpay.com/payroll/new-tds-tcs-section-codes-india-2026/. Older dates keep the 1961-Act section.
+  var CODES_2025 = {
+    contract: { sl: "6(i)", code: "1024", codeIndividual: "1023" },
+    prof: { sl: "6(iii)", code: "1027" }, fts: { sl: "6(iii)", code: "1026" }, callcentre: { sl: "6(iii)", code: "1026" },
+    filmroyalty: { sl: "6(iii)", code: "1026" }, noncompete: { sl: "6(iii)", code: "1027" }, director: { sl: "6(iii)", code: "1028" },
+    royalty: { sl: "6(iii)", code: "1027", codeUnsure: true }, // no official code list we could open names non-film royalty
+    commission: { sl: "1(ii)", code: "1006" },
+    rentplant: { sl: "2(ii)", code: "1008" }, rentland: { sl: "2(ii)", code: "1009" }
+  };
+  // The other provisions the tool names, under each Act.
+  var NAMES = {
+    old: { noPan: "206AA", transporter: "§194C(6)", smallRent: "§194-IB", smallOther: "§194M" },
+    new: { noPan: "397(2)", transporter: "§393(4) Table Sl. 8", smallRent: "§393(1) Table Sl. 2(i)", smallOther: "§393(1) Table Sl. 6(ii)" }
+  };
+  // An individual or HUF payer deducts only if last year's turnover was ABOVE these. Not the tax-audit limit, which can be
+  // Rs 10 crore. Same test under both Acts: s.194C/H/I/J, and s.402(11) and (37) of the 2025 Act.
+  var PAYER_TURNOVER = { business: rupees(10000000), profession: rupees(5000000) };
 
   function rupees(n) { return BigInt(n) * 100n; }
 
   // Payment types. rate(period, payeeType) -> bp; thr(period) -> threshold spec.
-  //   kind "single+aggregate": single payment > single OR FY aggregate > aggregate
-  //   kind "aggregate": FY aggregate > aggregate;  "monthly": amount per month > monthly;  "none": always
+  //   kind "single+aggregate": single payment > single OR aggregate for the year > aggregate
+  //   kind "aggregate": aggregate for the year > aggregate;  "monthly": amount per month > monthly;  "none": always
   //   unsure: true -> the threshold for periods C/D is shown with a "check current rules" flag.
   var J_THR = function (p) { return { kind: "aggregate", aggregate: rupees(p === "A" || p === "B" ? 30000 : 50000) }; };
   var CATEGORIES = [
@@ -35,7 +55,7 @@
       rate: function () { return 200; }, thr: J_THR, unsure: true },
     { id: "royalty", section: "194J", label: "Royalty (other than for cinematographic films)",
       rate: function () { return 1000; }, thr: J_THR, unsure: true },
-    { id: "noncompete", section: "194J", label: "Non-compete fee (sum referred to in §28(va))",
+    { id: "noncompete", section: "194J", label: "Non-compete fee (sum referred to in §26(2)(h), old §28(va))",
       rate: function () { return 1000; }, thr: J_THR, unsure: true },
     { id: "director", section: "194J", label: "Director's fees, commission or remuneration (not salary)",
       rate: function () { return 1000; }, thr: function () { return { kind: "none" }; } },
@@ -59,7 +79,9 @@
   function rulesFor(catId, date, payeeType) {
     var c = category(catId), p = periodOf(date);
     if (!c || !p) return null;
-    return { section: c.section, rateBp: c.rate(p, payeeType), threshold: c.thr(p), period: p,
+    var n = p === "D" ? CODES_2025[c.id] : null;
+    return { section: c.section, cite: n ? "§393(1) Table Sl. " + n.sl : "§" + c.section,
+      code: n ? (payeeType === "individual" && n.codeIndividual) || n.code : null, codeUnsure: !!(n && n.codeUnsure), rateBp: c.rate(p, payeeType), threshold: c.thr(p), period: p,
       unsure: !!c.unsure && (p === "C" || p === "D") };
   }
 
@@ -90,6 +112,8 @@
     head = head.replace(/\B(?=(\d{2})+(?!\d))/g, ",");
     return (neg ? "-" : "") + "₹" + (head ? head + "," : "") + tail + "." + ps;
   }
+
+  function wholeINR(paise) { return formatINR(paise).slice(0, -3); }
 
   function formatRate(bp) {
     var s = (bp / 100).toFixed(2).replace(/\.?0+$/, "");
@@ -125,11 +149,11 @@
 
   /* compute(input) -> result
      input: { category, date, payeeType: "individual"|"other", pan: "valid"|"none"|"inoperative",
-              specifiedPerson: bool (§206AB non-filer), smallPayer: bool (individual/HUF payer below §44AB limits),
-              transporter: bool (§194C(6) declaration: <=10 goods carriages, with PAN),
+              specifiedPerson: bool (§206AB non-filer), smallPayer: bool (individual/HUF payer, last year's turnover not above PAYER_TURNOVER),
+              transporter: bool (§194C(6) / §393(4) declaration: <=10 goods carriages, with PAN),
               amount, gst, priorTotal, priorUntaxed: BigInt paise, months: integer >= 1 (rent),
               override: { rateBp?, single?, aggregate?, monthly? } }
-     result: { ok, errors[], section, deduct, reason, base, normalBp, appliedBp, basis, tds, net,
+     result: { ok, errors[], section (1961 Act), cite (section to quote on this date), code (from 1 Apr 2026), deduct, reason, base, normalBp, appliedBp, basis, tds, net,
                notes[], warnings[], depositDue, fy, threshold } */
   function compute(input) {
     var errors = [];
@@ -154,20 +178,22 @@
     for (var k in r.threshold) thr[k] = r.threshold[k];
     ["single", "aggregate", "monthly"].forEach(function (key) { if (ov[key] !== undefined && ov[key] !== null && key in thr) thr[key] = ov[key]; });
     var normalBp = ov.rateBp !== undefined && ov.rateBp !== null ? ov.rateBp : r.rateBp;
-    var p = r.period, notes = [], warnings = [];
-    var res = { ok: true, errors: [], section: c.section, fy: fyOf(input.date), threshold: thr, normalBp: normalBp,
+    var p = r.period, names = p === "D" ? NAMES.new : NAMES.old, notes = [], warnings = [];
+    var res = { ok: true, errors: [], section: c.section, cite: r.cite, code: r.code, fy: fyOf(input.date), yearWord: p === "D" ? "tax year" : "FY", threshold: thr, normalBp: normalBp,
       appliedBp: 0, basis: "none", deduct: false, base: 0n, tds: 0n, notes: notes, warnings: warnings, depositDue: null };
 
     var taxable = amount - gst;
     if (gst > 0n) notes.push("GST shown separately (" + formatINR(gst) + ") is excluded from the TDS base (CBDT Circular No. 23/2017).");
-    if (p === "D") warnings.push("From 1 April 2026 the Income-tax Act, 2025 replaces the Income-tax Act, 1961 and renumbers the TDS provisions. Section references here are 1961-Act references and rates default to FY 2025-26 values — check current rules.");
+    if (p === "D") notes.push("From 1 April 2026 the Income-tax Act, 2025 applies: quote " + r.cite + " and payment code " + r.code + ", not the old §" + c.section + ". Rates and thresholds were carried over unchanged. If the amount was credited or paid earlier, on or before 31 March 2026, enter that date and the old section is shown.");
+    if (r.codeUnsure) warnings.push("The code lists we could open do not name royalty other than film royalty. Commentary uses " + r.code + " — check the notes to Form 140 before you file.");
     if (r.unsure) warnings.push("Threshold for this payment type from FY 2025-26 is shown as ₹50,000 — check current rules.");
     if (ov.rateBp !== undefined && ov.rateBp !== null && ov.rateBp !== r.rateBp) warnings.push("Rate overridden by you: " + formatRate(ov.rateBp) + " instead of " + formatRate(r.rateBp) + ".");
 
-    // 1. Payer exclusion: individuals/HUFs below the §44AB audit limits need not deduct under these sections.
+    // 1. Payer exclusion: individuals/HUFs whose turnover last year was not above PAYER_TURNOVER need not deduct.
     if (input.smallPayer) {
-      res.reason = "No deduction: an individual or HUF payer whose business turnover or professional receipts did not exceed the §44AB audit limits in the preceding financial year is not required to deduct under §" + c.section + ".";
-      notes.push("Such payers may instead fall under §194-IB (rent) or §194M (contract/professional/commission) — check current rules.");
+      res.reason = "No deduction: an individual or HUF payer whose turnover last year was not above " + wholeINR(PAYER_TURNOVER.business) + " from business or " + wholeINR(PAYER_TURNOVER.profession) + " from profession is not required to deduct under " + r.cite + ".";
+      notes.push("The test is last year's turnover, not whether the accounts are audited. A payer above either figure must deduct even without a tax audit.");
+      notes.push("Such payers may instead fall under " + names.smallRent + " (rent) or " + names.smallOther + " (contract/professional/commission) — check current rules.");
       res.net = amount;
       return res;
     }
@@ -183,13 +209,13 @@
       var bySingle = thr.kind === "single+aggregate" && taxable > thr.single;
       var byAgg = agg > thr.aggregate;
       crossed = bySingle || byAgg;
-      // Crossing the FY aggregate pulls in earlier credits on which no tax was deducted.
+      // Crossing the yearly aggregate pulls in earlier credits on which no tax was deducted.
       if (byAgg) base = taxable + priorUntaxed;
-      if (byAgg && priorUntaxed > 0n) notes.push("FY aggregate crossed: earlier credits of " + formatINR(priorUntaxed) + " on which no TDS was deducted are added to this deduction.");
+      if (byAgg && priorUntaxed > 0n) notes.push("Limit for the year crossed: earlier credits of " + formatINR(priorUntaxed) + " on which no TDS was deducted are added to this deduction.");
     }
     if (!crossed) {
-      res.reason = "No deduction: below the " + describeThreshold(thr) + " threshold under §" + c.section + ".";
-      if (input.pan !== "valid" && input.pan !== undefined) notes.push("§206AA only applies where tax is deductible, so a missing PAN does not create a deduction below the threshold.");
+      res.reason = "No deduction: below the " + describeThreshold(thr) + " threshold under " + r.cite + ".";
+      if (input.pan !== "valid" && input.pan !== undefined) notes.push("§" + names.noPan + " only applies where tax is deductible, so a missing PAN does not create a deduction below the threshold.");
       res.net = amount;
       return res;
     }
@@ -197,15 +223,15 @@
     // 3. §194C(6) transporter exemption — needs the declaration AND the PAN.
     if (c.id === "contract" && input.transporter) {
       if (input.pan === "valid") {
-        res.reason = "No deduction: §194C(6) — the payee is in the business of plying, hiring or leasing goods carriages, owns ten or fewer goods carriages and has furnished the declaration with PAN.";
+        res.reason = "No deduction: " + names.transporter + " — the payee is in the business of plying, hiring or leasing goods carriages, owns ten or fewer goods carriages and has furnished the declaration with PAN.";
         notes.push("Payments still have to be reported in the TDS statement — check current rules.");
         res.net = amount;
         return res;
       }
-      warnings.push("The §194C(6) transporter exemption is lost without a valid PAN, so tax is deducted under §206AA.");
+      warnings.push("The " + names.transporter + " transporter exemption is lost without a valid PAN, so tax is deducted under §" + names.noPan + ".");
     }
 
-    // 4. Rate: section rate, then §206AA (no/inoperative PAN) and §206AB (specified non-filer, until 31 Mar 2025).
+    // 4. Rate: section rate, then §206AA or, from 1 Apr 2026, §397(2) (no/inoperative PAN) and §206AB (specified non-filer, until 31 Mar 2025).
     var noPan = input.pan === "none" || input.pan === "inoperative";
     var ab206 = !!input.specifiedPerson && (p === "A" || p === "B");
     if (input.specifiedPerson && !ab206) notes.push("§206AB was omitted by the Finance Act, 2025 with effect from 1 April 2025, so the non-filer higher rate does not apply on this date.");
@@ -213,9 +239,9 @@
     var abBp = ab206 ? maxBp(2 * normalBp, 500) : 0;
     var applied = normalBp, basis = "section";
     if (noPan && ab206) { applied = maxBp(aaBp, abBp); basis = "206AA+206AB"; }
-    else if (noPan) { applied = aaBp; basis = "206AA"; }
+    else if (noPan) { applied = aaBp; basis = names.noPan; }
     else if (ab206) { applied = abBp; basis = "206AB"; }
-    if (input.pan === "inoperative") notes.push("An inoperative PAN (for example, not linked with Aadhaar) is treated as not furnished for §206AA — check current rules.");
+    if (input.pan === "inoperative") notes.push("An inoperative PAN (for example, not linked with Aadhaar) is treated as not furnished for §" + names.noPan + " — check current rules.");
 
     res.deduct = true;
     res.base = base;
@@ -224,20 +250,20 @@
     res.tds = applyRate(base, applied);
     res.net = amount - res.tds;
     res.depositDue = depositDue(input.date);
-    res.reason = "Deduct under §" + c.section + (basis === "section" ? "" : " read with §" + basis.replace("+", " and §")) + " at " + formatRate(applied) + ".";
+    res.reason = "Deduct under " + r.cite + (basis === "section" ? "" : " read with §" + basis.replace("+", " and §")) + " at " + formatRate(applied) + ".";
     if (res.tds > amount) warnings.push("TDS exceeds this payment because earlier untaxed credits were pulled in; recover the balance from later payments.");
-    if (c.id === "director") notes.push("No threshold applies to director's fees, commission or remuneration under §194J.");
+    if (c.id === "director") notes.push("No threshold applies to director's fees, commission or remuneration under " + r.cite + ".");
     return res;
   }
 
   function describeThreshold(t) {
-    if (t.kind === "single+aggregate") return formatINR(t.single) + " single payment / " + formatINR(t.aggregate) + " FY aggregate";
-    if (t.kind === "aggregate") return formatINR(t.aggregate) + " FY aggregate";
+    if (t.kind === "single+aggregate") return formatINR(t.single) + " single payment / " + formatINR(t.aggregate) + " total for the year";
+    if (t.kind === "aggregate") return formatINR(t.aggregate) + " total for the year";
     if (t.kind === "monthly") return formatINR(t.monthly) + " per month";
     return "no";
   }
 
-  var api = { CATEGORIES: CATEGORIES, EARLIEST: EARLIEST, periodOf: periodOf, rulesFor: rulesFor, parseMoney: parseMoney,
+  var api = { CATEGORIES: CATEGORIES, EARLIEST: EARLIEST, CODES_2025: CODES_2025, PAYER_TURNOVER: PAYER_TURNOVER, wholeINR: wholeINR, periodOf: periodOf, rulesFor: rulesFor, parseMoney: parseMoney,
     parseRate: parseRate, formatINR: formatINR, formatRate: formatRate, applyRate: applyRate, fyOf: fyOf,
     depositDue: depositDue, compute: compute, describeThreshold: describeThreshold };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

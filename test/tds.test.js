@@ -146,7 +146,17 @@ test("194C(6) transporter exemption needs PAN", () => {
 test("small individual/HUF payer is excluded", () => {
   const r = T.compute(base({ category: "prof", amount: R(500000), smallPayer: true }));
   assert.equal(r.deduct, false);
-  assert.match(r.reason, /44AB/);
+  assert.match(r.reason, /₹1,00,00,000 from business or ₹50,00,000 from profession/);
+  assert.doesNotMatch(r.reason, /44AB|audit/);
+});
+
+test("the payer question on the page states the turnover test, not the audit limit", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  assert.equal(T.PAYER_TURNOVER.business, R(10000000));
+  assert.equal(T.PAYER_TURNOVER.profession, R(5000000));
+  assert.match(html, /<label for="small">[^<]*₹1 crore or less \(business\) or ₹50 lakh or less \(profession\)/);
+  assert.doesNotMatch(html, /44AB|audited individual/);
 });
 
 test("user overrides for rate and threshold", () => {
@@ -156,10 +166,39 @@ test("user overrides for rate and threshold", () => {
   assert.ok(r.warnings.some((w) => /overridden/.test(w)));
 });
 
-test("2026-27 dates carry the Income-tax Act, 2025 warning", () => {
-  const r = T.compute(base({ category: "prof", amount: R(60000), date: "2026-05-01" }));
-  assert.equal(r.tds, R(6000));
-  assert.ok(r.warnings.some((w) => /Income-tax Act, 2025/.test(w)));
+test("31 March 2026 keeps the 1961-Act section; 1 April 2026 gives the 2025-Act section and code", () => {
+  const cases = { // [old section, new cite, code]
+    contract: ["§194C", "§393(1) Table Sl. 6(i)", "1024"], prof: ["§194J", "§393(1) Table Sl. 6(iii)", "1027"],
+    fts: ["§194J", "§393(1) Table Sl. 6(iii)", "1026"], callcentre: ["§194J", "§393(1) Table Sl. 6(iii)", "1026"],
+    filmroyalty: ["§194J", "§393(1) Table Sl. 6(iii)", "1026"], royalty: ["§194J", "§393(1) Table Sl. 6(iii)", "1027"],
+    noncompete: ["§194J", "§393(1) Table Sl. 6(iii)", "1027"], director: ["§194J", "§393(1) Table Sl. 6(iii)", "1028"],
+    commission: ["§194H", "§393(1) Table Sl. 1(ii)", "1006"], rentplant: ["§194I", "§393(1) Table Sl. 2(ii)", "1008"],
+    rentland: ["§194I", "§393(1) Table Sl. 2(ii)", "1009"]
+  };
+  assert.deepEqual(Object.keys(cases).sort(), T.CATEGORIES.map((c) => c.id).sort(), "every payment type is covered");
+  for (const id of Object.keys(cases)) {
+    const old = T.compute(base({ category: id, amount: R(300000), date: "2026-03-31" }));
+    const now = T.compute(base({ category: id, amount: R(300000), date: "2026-04-01" }));
+    assert.deepEqual([old.cite, old.code, now.cite, now.code], [cases[id][0], null, cases[id][1], cases[id][2]], id);
+    assert.equal(now.tds, old.tds, id + ": the amount does not change with the Act");
+    assert.ok(old.reason.includes(old.cite) && now.reason.includes(now.cite));
+    assert.doesNotMatch(now.reason, /194|206/);
+    assert.equal(now.yearWord + " " + now.fy, "tax year 2026-27");
+    assert.equal(old.yearWord + " " + old.fy, "FY 2025-26");
+  }
+  assert.equal(T.compute(base({ category: "contract", amount: R(50000), payeeType: "individual", date: "2026-04-01" })).code, "1023");
+  assert.ok(T.compute(base({ category: "royalty", amount: R(60000), date: "2026-04-01" })).warnings.some((w) => /Form 140/.test(w)));
+});
+
+test("no PAN and transporter: old names to 31 March 2026, new names from 1 April 2026", () => {
+  const at = (date, o) => T.compute(base(Object.assign({ category: "contract", amount: R(50000), date }, o)));
+  assert.equal(at("2026-03-31", { pan: "none" }).basis, "206AA");
+  const n = at("2026-04-01", { pan: "none" });
+  assert.deepEqual([n.basis, n.appliedBp, n.tds], ["397(2)", 2000, R(10000)]);
+  assert.match(at("2026-03-31", { transporter: true }).reason, /§194C\(6\)/);
+  assert.match(at("2026-04-01", { transporter: true }).reason, /§393\(4\)/);
+  assert.match(at("2026-03-31", { smallPayer: true }).notes.join(" "), /§194-IB.*§194M/);
+  assert.match(at("2026-04-01", { smallPayer: true }).notes.join(" "), /Sl\. 2\(i\).*Sl\. 6\(ii\)/);
 });
 
 test("validation errors", () => {

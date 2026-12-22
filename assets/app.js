@@ -43,7 +43,12 @@
     $("f-ovAggregate").hidden = t.aggregate === undefined;
     $("f-ovMonthly").hidden = t.monthly === undefined;
     $("ov-none").hidden = t.kind !== "none";
-    $("ov-section").textContent = r ? "§" + r.section : "—";
+    $("ov-section").textContent = r ? r.cite : "—";
+    // The section names follow the date: 1961 Act to 31 March 2026, 2025 Act after it.
+    if (r) T.CATEGORIES.forEach(function (c) {
+      var x = T.rulesFor(c.id, el.date.value, payeeType);
+      groups[c.section].label = x.code ? x.cite + " (old §" + c.section + ")" : x.cite;
+    });
   }
 
   function money(node) { return node.value.trim() === "" ? 0n : T.parseMoney(node.value); }
@@ -87,11 +92,12 @@
     if (!res.ok) { set("tds-main", "—"); set("tds-sub", "Fix the inputs to see the deduction."); return; }
     set("tds-main", T.formatINR(res.tds));
     set("tds-sub", res.reason);
-    set("r-section", "§" + res.section + " · FY " + res.fy);
+    set("r-section", res.cite + " · " + res.yearWord + " " + res.fy);
+    set("r-code", res.code || "— (codes start on 1 April 2026)");
     set("r-threshold", T.describeThreshold(res.threshold));
     set("r-base", res.deduct ? T.formatINR(res.base) : "—");
     set("r-normal", T.formatRate(res.normalBp));
-    var basis = { section: "section rate", "206AA": "§206AA — no / inoperative PAN", "206AB": "§206AB — specified non-filer",
+    var basis = { section: "section rate", "206AA": "§206AA — no / inoperative PAN", "397(2)": "§397(2) — no / inoperative PAN", "206AB": "§206AB — specified non-filer",
       "206AA+206AB": "higher of §206AA and §206AB", none: "not deductible" }[res.basis];
     set("r-applied", res.deduct ? T.formatRate(res.appliedBp) + " (" + basis + ")" : "—");
     set("r-tds", T.formatINR(res.tds));

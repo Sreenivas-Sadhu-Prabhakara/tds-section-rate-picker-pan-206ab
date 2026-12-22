@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
-  <title>TDS section &amp; rate picker (PAN / §206AA / §206AB) · Open MSME</title>
-  <meta name="description" content="Pick the payment type — contractor, professional, rent, commission — and get the TDS section, threshold, rate and the higher no-PAN (§206AA) or non-filer (§206AB) rate. Free, runs in your browser.">
+  <title>TDS section, code &amp; rate picker (Income-tax Act, 2025) · Open MSME</title>
+  <meta name="description" content="Pick the payment type — contractor, professional, rent, commission — and get the TDS section and payment code, threshold, rate and the higher no-PAN rate, under the Income-tax Act, 2025 or, for dates to 31 March 2026, the 1961 Act. Free, runs in your browser.">
   <meta name="color-scheme" content="light dark">
-  <meta property="og:title" content="TDS section &amp; rate picker (PAN / §206AA / §206AB) · Open MSME">
-  <meta property="og:description" content="Correct TDS section, threshold and rate for §194C, §194J, §194I and §194H payments, with the no-PAN and non-filer higher rates.">
+  <meta property="og:title" content="TDS section, code &amp; rate picker (Income-tax Act, 2025) · Open MSME">
+  <meta property="og:description" content="TDS section, payment code, threshold and rate for contractor, professional, rent and commission payments, with the higher no-PAN rate. New sections from 1 April 2026, old ones for earlier dates.">
   <meta property="og:type" content="website">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
@@ -32,12 +32,12 @@
       <div class="wrap">
         <div class="eyebrow">Tax · India</div>
         <h1>TDS section &amp; rate picker</h1>
-        <p class="lede">Pick the payment type to get the right section, threshold and rate — including the higher rate when the payee has no valid PAN (§206AA) or was a specified non-filer (§206AB, up to 31 March 2025).</p>
+        <p class="lede">Pick the payment type to get the section, threshold and rate, with the higher rate when the payee has no valid PAN. From 1 April 2026 you get the Income-tax Act, 2025 section and payment code; for earlier dates, the old §194 section.</p>
         <div class="who">
           <span class="pill">Accounts staff</span>
           <span class="pill">SMEs hiring freelancers</span>
-          <span class="pill reg">§194C · §194J · §194I · §194H</span>
-          <span class="pill reg">§206AA · §206AB</span>
+          <span class="pill reg">§393(1), §397(2) from 1 April 2026</span>
+          <span class="pill reg">Earlier dates: §194C, 194J, 194I, 194H, 206AA, 206AB</span>
         </div>
       </div>
     </section>
@@ -81,7 +81,7 @@
 
           <div class="row2">
             <div class="field">
-              <label for="prior">Earlier credits to this payee <span class="hint">this FY, same type</span></label>
+              <label for="prior">Earlier credits to this payee <span class="hint">this year, same type</span></label>
               <div class="inp has-pre"><span class="pre">₹</span>
                 <input type="text" id="prior" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
             </div>
@@ -116,18 +116,19 @@
             </div>
           </div>
           <div class="field" id="f-transporter">
-            <label for="transporter">§194C(6) transporter declaration <span class="hint">owns ≤ 10 goods carriages, declaration with PAN</span></label>
+            <label for="transporter">Transporter declaration <span class="hint">owns ≤ 10 goods carriages, declaration with PAN; §393(4), old §194C(6)</span></label>
             <select id="transporter">
               <option value="no">No</option>
               <option value="yes">Yes — declaration received</option>
             </select>
           </div>
           <div class="field">
-            <label for="small">Payer is an individual / HUF below the §44AB audit limits last FY?</label>
+            <label for="small">Is the payer an individual or HUF with turnover last year of ₹1 crore or less (business) or ₹50 lakh or less (profession)?</label>
             <select id="small">
-              <option value="no">No — company, firm, or audited individual / HUF</option>
-              <option value="yes">Yes</option>
+              <option value="no">No — company, firm or larger payer</option>
+              <option value="yes">Yes — small individual / HUF</option>
             </select>
+            <p class="hint">Turnover decides this, not whether the accounts are audited.</p>
           </div>
 
           <details class="assumptions" id="rates">
@@ -143,7 +144,7 @@
                 <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="ovSingle" inputmode="decimal" autocomplete="off"></div>
               </div>
               <div class="field" id="f-ovAggregate">
-                <label for="ovAggregate">FY aggregate threshold</label>
+                <label for="ovAggregate">Threshold for the whole year</label>
                 <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="ovAggregate" inputmode="decimal" autocomplete="off"></div>
               </div>
               <div class="field" id="f-ovMonthly">
@@ -168,7 +169,8 @@
           <div id="result-body">
             <table class="breakdown">
               <tbody>
-                <tr><td>Section · financial year</td><td class="num" id="r-section">—</td></tr>
+                <tr><td>Section · year</td><td class="num" id="r-section">—</td></tr>
+                <tr><td>Payment code <span class="hint">for challan and Form 140</span></td><td class="num" id="r-code">—</td></tr>
                 <tr><td>Threshold</td><td class="num" id="r-threshold">—</td></tr>
                 <tr><td>TDS base (excl. GST)</td><td class="num" id="r-base">—</td></tr>
                 <tr><td>Section rate</td><td class="num" id="r-normal">—</td></tr>
@@ -193,19 +195,20 @@
         <h2>How it works</h2>
         <p>Short deductions usually come from three mistakes: the wrong section (so the wrong rate), a missed threshold crossing, and forgetting the higher rate for a payee without a valid PAN. The tool walks the same steps an assessing officer would.</p>
         <ol>
-          <li><strong>Payer.</strong> An individual or HUF whose business turnover or professional receipts stayed within the <code>§44AB</code> audit limits in the preceding year is not required to deduct under §194C, §194H, §194I or §194J.</li>
+          <li><strong>Payer.</strong> An individual or HUF deducts only if last year's turnover was above ₹1 crore from business or ₹50 lakh from profession. This is not the tax-audit limit, which can be as high as ₹10 crore for a mostly digital business. Companies, firms and other payers always deduct. The test is the same before and after 1 April 2026.</li>
+          <li><strong>Which Act.</strong> If the earlier of credit or payment is on or after 1 April 2026, the Income-tax Act, 2025 applies. The tool then gives the <code>§393(1)</code> table entry and the payment code: contractor Sl. 6(i), 1023 (individual / HUF payee) or 1024; technical services, call centre and film royalty Sl. 6(iii), 1026; professional and non-compete fees Sl. 6(iii), 1027; director Sl. 6(iii), 1028; commission Sl. 1(ii), 1006; rent Sl. 2(ii), 1008 (machinery) or 1009 (other). For earlier dates it gives the 1961-Act section, also for later corrections. Rates and thresholds did not change on that date, so the old section names below are used for both.</li>
           <li><strong>Base.</strong> GST shown separately on the invoice is left out of the base (CBDT Circular No. 23/2017).</li>
-          <li><strong>Threshold.</strong> §194C: a single payment above ₹30,000 or an FY aggregate above ₹1,00,000. §194J: ₹30,000 per category per FY, ₹50,000 from FY 2025-26 (no threshold for director's fees). §194H: ₹15,000 per FY, ₹20,000 from FY 2025-26. §194I: ₹2,40,000 per FY, and from FY 2025-26 ₹50,000 for a month or part of a month. When an FY aggregate is crossed, earlier credits on which nothing was deducted are added to the base.</li>
+          <li><strong>Threshold.</strong> §194C: a single payment above ₹30,000 or a total for the year above ₹1,00,000. §194J: ₹30,000 per category per FY, ₹50,000 from FY 2025-26 (no threshold for director's fees). §194H: ₹15,000 per FY, ₹20,000 from FY 2025-26. §194I: ₹2,40,000 per FY, and from FY 2025-26 ₹50,000 for a month or part of a month. When a yearly limit is crossed, earlier credits on which nothing was deducted are added to the base.</li>
           <li><strong>Section rate.</strong> §194C 1% (individual/HUF payee) or 2%; §194J 10%, or 2% for technical services, call centres and film royalty; §194I 2% for plant and machinery, 10% for land, building and furniture; §194H 5%, reduced to 2% from 1 October 2024.</li>
-          <li><strong>§206AA.</strong> If the payee has not furnished a PAN (an inoperative PAN counts the same), deduct at the higher of the section rate and 20%.</li>
+          <li><strong>No PAN: §206AA, or §397(2) from 1 April 2026.</strong> If the payee has not furnished a PAN (an inoperative PAN counts the same), deduct at the higher of the section rate and 20%.</li>
           <li><strong>§206AB.</strong> For payments up to 31 March 2025, if the payee is a specified person (a non-filer, as shown by the Income Tax Department's compliance check facility), deduct at the higher of twice the section rate and 5%. If both §206AA and §206AB apply, the higher of the two. The Finance Act, 2025 omitted §206AB from 1 April 2025.</li>
         </ol>
 
         <details class="assumptions">
           <summary>Assumptions &amp; limits</summary>
           <p>Amounts are kept as whole paise and rates as basis points, so there is no floating-point drift; tax is rounded half-up to the paisa. Many deductors round TDS to the nearest rupee — check your own practice.</p>
-          <p>Dates from 1 April 2023 are covered. For dates from 1 April 2026 the Income-tax Act, 2025 is in force and renumbers these provisions; the tool shows 1961-Act section numbers and FY 2025-26 values as a starting point. Every rate and threshold can be edited under “Rates in use”.</p>
-          <p>Not covered: lower or nil deduction certificates (§197), Form 15G/15H, non-resident payees (§195), §194-IB and §194M for small individual payers, surcharge and cess, interest and fees for late deduction or filing, and the TDS return itself.</p>
+          <p>Dates from 1 April 2023 are covered. The payment code for royalty other than film royalty (1027) comes from commentary, not from an official list, and is marked in the result. Every rate and threshold can be edited under “Rates in use”.</p>
+          <p>Not covered: lower or nil deduction certificates (§395(1), old §197), the no-deduction declaration (Form 121 from 1 April 2026; Form 15G / 15H for earlier periods), non-resident payees (§393(2), old §195), payments an individual or HUF makes only for personal purposes, the separate rules for small individual payers (§393(1) Table Sl. 2(i) and 6(ii), old §194-IB and §194M), surcharge and cess, interest and fees for late deduction or filing, and the TDS return itself.</p>
         </details>
 
         <div class="note">A decision aid, not tax advice. Confirm the section and rate against the current Act and CBDT notifications before you deduct.</div>
